@@ -1,66 +1,50 @@
 # Screen Off Play
 
-A minimal AMOLED blackout utility with a Quick Settings tile.
+A privacy-minimal Android utility with **two clearly separated operating modes** and **zero external runtime dependencies** (`0 KB` third-party runtime overhead).
 
-## AMOLED Blackout mode
+## Operating Modes
 
-- Places a full-screen pure black (`#000000`) overlay above the current app.
-- Sets the overlay window brightness to its minimum (`0.0f`).
-- Uses `FLAG_KEEP_SCREEN_ON` while the overlay is visible, preventing Android's normal screen timeout from automatically turning off the display and locking the phone.
-- Double-tap the black overlay to remove it. The device power button can still lock the phone manually.
-- No external libraries are used.
+### Mode 1: Dark Screen (`API 26+`)
+- Launches a dedicated pure-black (`#000000`) immersive screen (`DarkScreenActivity`) inside Screen Off Play at minimum window brightness (`0.0f`) with `FLAG_KEEP_SCREEN_ON`.
+- **Zero overlay or Accessibility permission required**: Never uses `SYSTEM_ALERT_WINDOW` and never draws over other apps.
+- **Immediate exit**: Double-tap anywhere or press Back to exit and restore normal brightness.
+- **Limitation**: Keeps the display panel powered inside this app; it does **not** physically turn off the hardware panel.
 
-On OLED/AMOLED panels, black pixels emit no light. This mode is intended to keep the media app in the foreground without the screen-timeout lock interrupting playback. The display hardware remains powered; this is not a physical panel power-off and does not promise a particular battery saving.
+### Mode 2: Native Screen Off / Lock (`API 28+`)
+- Invokes Android's standard `AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN` on Android 9 (`API 28`)+ when explicitly enabled by the user.
+- Acquires a bounded `PowerManager.PARTIAL_WAKE_LOCK` capped strictly at **2 hours**, automatically released on `ACTION_SCREEN_ON`, lock failure, manual release, or service `onInterrupt` / `onUnbind` / `onDestroy`.
+- On Android 8.0–8.1 (`API 26–27`), Mode 2 is gracefully disabled with an explicit compatibility notice while Mode 1 remains available.
 
-Audio playback is still controlled by Android and the media app. This app does not bypass YouTube or another app's background-playback restrictions. If the user manually locks the phone or switches away from the media app, that app's own behavior applies.
+### Quick Settings Tile (`Screen Off`)
+- Choose inside the app whether tapping the **Screen Off** Quick Settings tile triggers **Mode 1: Dark Screen** or **Mode 2: Screen Lock**.
 
-## Use
+## Payment App Compatibility & Privacy
 
-1. Grant **Display over other apps** permission.
-2. Add **Screen Off** to Quick Settings.
-3. Start media playback in the app you want to use.
-4. Open Quick Settings and tap **Screen Off**.
-5. The black overlay stays visible and holds the display awake, so the normal screen timeout should not automatically lock the phone.
-6. Double-tap the black screen to restore the display. The power button remains available for manual locking.
+Screen Off Play **never** blocks, overlays, reads, or interferes with **Google Pay**, **PhonePe**, **Paytm**, **BHIM UPI**, banking apps, emergency calls, or biometric/PIN prompts:
+- **No `SYSTEM_ALERT_WINDOW`** (removed completely).
+- **Zero screen inspection**: `canRetrieveWindowContent="false"`, zero `accessibilityEventTypes`, empty `onAccessibilityEvent`, no `packageNames`, and no gesture automation.
+- **No `INTERNET` permission** and `android:allowBackup="false"` with explicit `data_extraction_rules.xml`.
 
-To stop blackout mode, double-tap anywhere on the black overlay.
+## Build & Verify
 
-## Permissions
+Requirements: JDK 17+ (CI uses JDK 21), Android SDK Platform 34 (`compileSdk 34`, `minSdk 26`, `targetSdk 34`), AGP 9.1.1, Gradle 9.3.1.
 
-The only app permission requested is `SYSTEM_ALERT_WINDOW` (Display over other apps), granted manually in Android Settings. The Quick Settings tile is protected by Android's system `BIND_QUICK_SETTINGS_TILE` permission. The app does not request Internet, audio, storage, notification, accessibility, device-admin, or battery-optimization permissions.
+- Run Android Lint: `gradle lint`
+- Run unit & Robolectric tests: `gradle test` (or `gradle :app:testDebugUnitTest`)
+- Build debug APK: `gradle assembleDebug` → `app/build/outputs/apk/debug/app-debug.apk`
+- Build unsigned release APK: `gradle assembleRelease` → `app/build/outputs/apk/release/app-release-unsigned.apk`
 
-## Build
+## Documentation
 
-Requirements: JDK 17, Android SDK Platform 34, Android Gradle Plugin 8.2.2, Gradle 8.2.
+- [Release Readiness & Status](RELEASE-READINESS.md)
+- [Master Architecture](docs/MASTER-ARCHITECTURE.md)
+- [Feature Specification](docs/FEATURE-SPECIFICATION.md)
+- [Android Compatibility](docs/ANDROID-COMPATIBILITY.md)
+- [Security & Privacy Audit](docs/SECURITY-PRIVACY.md)
+- [User Guide, Build & FAQ](docs/USER-GUIDE-AND-FAQ.md)
+- [Device & Payment App Test Matrix](docs/DEVICE-TEST-MATRIX.md)
+- [Development Roadmap](docs/DEVELOPMENT-ROADMAP.md)
+- [AI Handover](docs/AI-HANDOVER.md)
+- [Final Completion Report](docs/FINAL-COMPLETION-REPORT.md)
 
-Run:
-
-    gradle assembleDebug
-
-The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
-
-Release builds enable R8 code shrinking and resource shrinking. Release APKs must be signed before distribution.
-
-
-## Public release status
-
-See [RELEASE-READINESS.md](RELEASE-READINESS.md) for the supported Android API range, device compatibility expectations, privacy/permission audit points, release-signing requirements, and the checklist required before a stable public release. CI runs Android lint, unit-test tasks, and debug/unsigned-release builds. Signed tag-based publishing is configured in `.github/workflows/release.yml`; it requires the maintainer's protected signing secrets and a pushed version tag. The unsigned CI APK is for validation only, not the signed public install package. The project is distributed under the [MIT License](LICENSE).
-
-## Development roadmap
-
-### v1.2.0 — Awake AMOLED blackout
-
-- Keep the full-screen black overlay visible with minimum window brightness.
-- Add `FLAG_KEEP_SCREEN_ON` so the normal screen timeout does not automatically lock the phone while blackout mode is active.
-- Retain double-tap restoration and the Quick Settings tile.
-- Update in-app guidance and release documentation to distinguish black-screen mode from physical display power-off.
-
-### v1.3.0 — True screen-off playback (research and implementation target)
-
-- Investigate and implement a safe way to turn the physical display off while supported audio playback continues.
-- Preserve the existing AMOLED black-overlay mode as an alternative.
-- Provide a safe and reliable way to wake or restore the display.
-- Validate behavior across Android versions and device manufacturers.
-- Document any required permissions, platform restrictions, and unsupported scenarios.
-
-**Important:** Android does not provide ordinary third-party apps with unrestricted control over powering off the physical display. Background audio behavior is controlled by Android and the media app. Therefore, true display power-off with continued playback is a development target, not a guaranteed capability. The implementation will only be described as supported after real-device testing confirms it. The project will aim to retain its privacy-first approach and avoid adding permissions that are not essential.
+Distributed under the [MIT License](LICENSE).

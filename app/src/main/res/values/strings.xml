@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Screen Off Play</string>
+    <string name="app_subtitle">Two safe modes: in-app Dark Screen and Native Screen Lock</string>
+    <string name="tile_label">Screen Off</string>
+    <string name="tile_subtitle_mode_dark_screen">Mode 1: Dark Screen</string>
+    <string name="tile_subtitle_ready">Mode 2: Lock Screen</string>
+    <string name="tile_subtitle_wakelock_active">Wake lock active</string>
+    <string name="tile_subtitle_setup_needed">Enable in app</string>
+    <string name="tile_subtitle_unsupported">Android 9+ required</string>
+
+    <string name="accessibility_service_label">Screen Off Play</string>
+    <string name="accessibility_service_description">Performs Android\'s Lock Screen global action when you trigger Mode 2 (Native Screen Off). Never reads screen content, text, payment screens, or other apps.</string>
+
+    <string name="tile_mode_section_title">Quick Settings Tile Default Mode</string>
+    <string name="tile_mode_section_detail">Choose which mode launches when you tap the Screen Off tile in Android Quick Settings.</string>
+    <string name="tile_mode_option_dark_screen">Mode 1: Dark Screen</string>
+    <string name="tile_mode_option_native_lock">Mode 2: Screen Lock</string>
+
+    <string name="mode1_section_title">Mode 1: Dark Screen</string>
+    <string name="mode1_badge_available">API 26+ Ready</string>
+    <string name="mode1_detail">Opens a dedicated pure-black (#000000) screen inside Screen Off Play at minimum brightness while keeping the window awake. Does not physically power off the display panel and does not draw over other apps.</string>
+    <string name="action_start_dark_screen">Start Dark Screen</string>
+
+    <string name="dark_screen_hint">Double-tap or press Back to exit</string>
+    <string name="cd_dark_screen_surface">Dark screen mode active. Double-tap anywhere or press Back to exit.</string>
+
+    <string name="banner_unsupported_title">Mode 2 requires Android 9 (API 28) or higher</string>
+    <string name="banner_unsupported_body">This device runs Android 8.x. Mode 1 (Dark Screen) works normally, while Mode 2 (Native Screen Lock) is disabled because Android introduced GLOBAL_ACTION_LOCK_SCREEN in API 28.</string>
+
+    <string name="status_section_title">Mode 2: Native Screen Off / Lock</string>
+    <string name="status_badge_ready">Ready</string>
+    <string name="status_badge_wakelock">Wake Lock Active</string>
+    <string name="status_badge_setup">Setup Required</string>
+    <string name="status_badge_rebinding">Reconnect Needed</string>
+    <string name="status_badge_unsupported">Unsupported OS</string>
+
+    <string name="status_detail_ready">Accessibility Service is connected. Tap Lock Screen Now or use the Screen Off Quick Settings tile (when set to Mode 2). Holds a bounded 2-hour partial CPU wake lock until screen-on.</string>
+    <string name="status_detail_wakelock">Bounded partial CPU wake lock is active (up to %1$d min remaining). It releases automatically when the screen turns on.</string>
+    <string name="status_detail_setup">Enable Screen Off Play under Android Accessibility Settings to use Mode 2 (Native Screen Lock). Mode 1 (Dark Screen) works without Accessibility permission.</string>
+    <string name="status_detail_rebinding">The service is enabled in Settings, but Android has not bound it yet. Toggle it off and back on in Accessibility Settings if needed.</string>
+    <string name="status_detail_unsupported">Android 9 (API 28) or newer is required for GLOBAL_ACTION_LOCK_SCREEN. Use Mode 1 (Dark Screen) above on Android 8.x.</string>
+
+    <string name="error_lock_failed">Android declined the lock screen request. Check that the Accessibility Service is active and try again.</string>
+    <string name="error_service_disconnected">Accessibility Service is not currently connected. Open Accessibility Settings and toggle Screen Off Play on.</string>
+    <string name="error_service_disabled">Enable Screen Off Play in Accessibility Settings first to use Mode 2.</string>
+    <string name="error_api_unsupported">Mode 2 (Native Lock Screen) requires Android 9 (API 28) or higher. Mode 1 (Dark Screen) remains available.</string>
+    <string name="error_wakelock_acquire_failed">Could not acquire the partial wake lock. Lock was cancelled so no partial state was left active.</string>
+    <string name="error_settings_unavailable">Unable to open Android Accessibility Settings on this device.</string>
+
+    <string name="info_wakelock_released_screen_on">Wake lock automatically released when the screen turned on.</string>
+    <string name="info_wakelock_released_manual">Wake lock released manually.</string>
+    <string name="info_wakelock_released_service_stop">Wake lock released because the Accessibility Service stopped.</string>
+
+    <string name="action_open_accessibility_settings">Open Accessibility Settings</string>
+    <string name="action_manage_accessibility_settings">Accessibility Settings</string>
+    <string name="action_lock_screen_now">Lock Screen Now</string>
+    <string name="action_release_wakelock">Release Wake Lock</string>
+    <string name="action_dismiss_notice">Dismiss</string>
+
+    <string name="guide_section_title">How to Use Both Modes</string>
+    <string name="guide_steps">• Mode 1 (Dark Screen): Tap Start Dark Screen (or set the Quick Settings tile to Mode 1). Double-tap or press Back anytime to exit.\n• Mode 2 (Native Screen Off): Enable Screen Off Play in Accessibility Settings, start playback in a background-capable media app, and tap Lock Screen Now or the Quick Settings tile.\n• Mode 2 acquires a 2-hour max partial CPU wake lock and automatically releases it as soon as the screen turns back on.</string>
+
+    <string name="privacy_section_title">Payment App Safety &amp; Privacy Guarantees</string>
+    <string name="privacy_points">• Safe with payment &amp; banking apps: Never blocks, overlays, inspects, or automates Google Pay, PhonePe, Paytm, BHIM UPI, banking apps, emergency calls, or biometric prompts.\n• No SYSTEM_ALERT_WINDOW: Overlay permission is completely removed.\n• Zero screen inspection: Accessibility window-content retrieval and event subscriptions are disabled.\n• Zero network access: No Internet permission and backups are disabled.\n• Bounded wake lock: Mode 2 PARTIAL_WAKE_LOCK auto-expires after 2 hours and releases on screen-on or service stop.</string>
+
+    <string name="limitations_section_title">Important Limitations</string>
+    <string name="limitations_points">• Mode 1 keeps the display panel powered at minimum window brightness inside this app; it does not turn off the hardware panel or draw over other apps.\n• Mode 2 locks the device natively on Android 9+ (API 28+); Android 8.0–8.1 devices support Mode 1 only.\n• Background media playback remains governed by Android, OEM battery policies, and each media app\'s own restrictions.</string>
+
+    <string name="cd_app_logo">Screen Off Play icon</string>
+    <string name="cd_status_indicator">Mode 2 service status indicator</string>
+</resources>

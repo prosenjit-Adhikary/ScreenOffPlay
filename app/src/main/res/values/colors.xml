@@ -1,4 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="launcher_background">#07111F</color>
+
+    <color name="bg_canvas">#F4F7FB</color>
+    <color name="bg_surface">#FFFFFF</color>
+    <color name="bg_surface_alt">#EAF0F7</color>
+    <color name="border_subtle">#D6E0EC</color>
+
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#475569</color>
+    <color name="text_on_accent">#FFFFFF</color>
+
+    <color name="accent_primary">#0284C7</color>
+    <color name="accent_primary_pressed">#0369A1</color>
+
+    <color name="status_ok_bg">#DCFCE7</color>
+    <color name="status_ok_fg">#166534</color>
+    <color name="status_warn_bg">#FEF3C7</color>
+    <color name="status_warn_fg">#92400E</color>
+    <color name="status_info_bg">#E0F2FE</color>
+    <color name="status_info_fg">#075985</color>
+    <color name="status_error_bg">#FEE2E2</color>
+    <color name="status_error_fg">#991B1B</color>
 </resources>

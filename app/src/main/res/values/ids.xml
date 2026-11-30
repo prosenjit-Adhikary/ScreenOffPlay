@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="unsupported_banner" type="id" />
+    <item name="tile_mode_dark_screen_button" type="id" />
+    <item name="tile_mode_native_lock_button" type="id" />
+    <item name="start_dark_screen_button" type="id" />
+    <item name="status_badge" type="id" />
+    <item name="status_detail" type="id" />
+    <item name="notice_banner" type="id" />
+    <item name="notice_text" type="id" />
+    <item name="dismiss_notice_button" type="id" />
+    <item name="primary_action_button" type="id" />
+    <item name="secondary_action_button" type="id" />
+    <item name="release_wakelock_button" type="id" />
+    <item name="dark_screen_root" type="id" />
+    <item name="dark_screen_hint" type="id" />
+</resources>
