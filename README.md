@@ -1,66 +1,68 @@
-# Screen Off Play
+# SofP (Screen Off Play)
 
-A minimal AMOLED blackout utility with a Quick Settings tile.
+SofP is a small Android utility that requests Android's **Lock Screen** global action and temporarily holds a **partial CPU wake lock**. The goal is to let the device screen lock while the CPU remains eligible to run for a bounded period. It does not power off the display hardware and cannot guarantee background audio playback.
 
-## AMOLED Blackout mode
+> **Status:** v1.3.0 implementation is in the open Draft PR #3. Automated exact-head CI run [#104](https://github.com/prosenjit-Adhikary/ScreenOffPlay/actions/runs/46103789051) passed. Physical-device, payment-app, Play Protect, and production-signing checks are still outstanding. Do not treat this as a device-certified stable release.
 
-- Places a full-screen pure black (`#000000`) overlay above the current app.
-- Sets the overlay window brightness to its minimum (`0.0f`).
-- Uses `FLAG_KEEP_SCREEN_ON` while the overlay is visible, preventing Android's normal screen timeout from automatically turning off the display and locking the phone.
-- Double-tap the black overlay to remove it. The device power button can still lock the phone manually.
-- No external libraries are used.
+## What the app does
 
-On OLED/AMOLED panels, black pixels emit no light. This mode is intended to keep the media app in the foreground without the screen-timeout lock interrupting playback. The display hardware remains powered; this is not a physical panel power-off and does not promise a particular battery saving.
+1. The user explicitly chooses to enable SofP's Accessibility service from Android Settings.
+2. After the service is enabled and connected, the app or Quick Settings tile can request Android's global **Lock Screen** action.
+3. Before requesting the lock action, SofP acquires a `PARTIAL_WAKE_LOCK` with a maximum two-hour timeout.
+4. SofP releases the wake lock when the screen turns on, when the service is interrupted/unbound/destroyed, or when the safety timeout expires.
 
-Audio playback is still controlled by Android and the media app. This app does not bypass YouTube or another app's background-playback restrictions. If the user manually locks the phone or switches away from the media app, that app's own behavior applies.
+The wake lock requests CPU uptime; Android and the device manufacturer still control power management. A wake lock is not a media-session API and does not force any media app to keep playing.
 
-## Use
+## First run and permissions
 
-1. Grant **Display over other apps** permission.
-2. Add **Screen Off** to Quick Settings.
-3. Start media playback in the app you want to use.
-4. Open Quick Settings and tap **Screen Off**.
-5. The black overlay stays visible and holds the display awake, so the normal screen timeout should not automatically lock the phone.
-6. Double-tap the black screen to restore the display. The power button remains available for manual locking.
+- Installing the app does not show a permission dialog or enable special access.
+- The first-run screen explains the Accessibility use. Android Accessibility Settings opens only after the user taps **Enable SofP Accessibility**.
+- The user must manually find SofP and enable or disable the service.
+- `android.permission.WAKE_LOCK` is the only ordinary permission declared. It is a normal permission granted by Android at installation; it has no runtime permission prompt.
+- `BIND_ACCESSIBILITY_SERVICE` protects the service binding; it is not an ordinary user-granted runtime permission.
+- The service XML does not declare an Accessibility event subscription (the platform default is zero events) and sets `canRetrieveWindowContent=false`.
 
-To stop blackout mode, double-tap anywhere on the black overlay.
+## Privacy and security boundaries
 
-## Permissions
+SofP uses Accessibility only to call Android's `GLOBAL_ACTION_LOCK_SCREEN`. It does not read screen text, inspect windows or node trees, click controls, monitor package launches, or automate other apps. It contains no payment/banking app blocklist, interception, hiding, or security-bypass logic.
 
-The only app permission requested is `SYSTEM_ALERT_WINDOW` (Display over other apps), granted manually in Android Settings. The Quick Settings tile is protected by Android's system `BIND_QUICK_SETTINGS_TILE` permission. The app does not request Internet, audio, storage, notification, accessibility, device-admin, or battery-optimization permissions.
+Some payment or banking apps may independently warn about any enabled Accessibility service. SofP cannot control another app's security policy. Users can disable the service in Android Settings.
 
-## Build
+See:
+- [Master architecture](docs/MASTER-ARCHITECTURE.md)
+- [Feature specification](docs/FEATURE-SPECIFICATION.md)
+- [Android compatibility](docs/ANDROID-COMPATIBILITY.md)
+- [Permissions, privacy and security](docs/SECURITY-PRIVACY.md)
+- [Physical-device test matrix](docs/DEVICE-TEST-MATRIX.md)
+- [Development roadmap](docs/DEVELOPMENT-ROADMAP.md)
+- [AI development handover](docs/AI-HANDOVER.md)
+- [Release readiness](RELEASE-READINESS.md)
+
+## Android support declarations
+
+- Minimum installable version: Android 8.0 (API 26), as declared by `minSdk`.
+- The screen-lock global action is guarded for Android 9 (API 28) and newer.
+- Compile SDK / target SDK: 34.
+- Java: 17.
+- App version in this PR: 1.3.0 (versionCode 4).
+- No external runtime libraries are declared in the app module.
+
+These declarations are not device certification. See the compatibility document and test matrix; currently no physical-device results are recorded as verified.
+
+## Build and automated checks
 
 Requirements: JDK 17, Android SDK Platform 34, Android Gradle Plugin 8.2.2, Gradle 8.2.
 
-Run:
+```sh
+gradle lint test assembleDebug assembleRelease
+```
 
-    gradle assembleDebug
+The CI workflow also validates package metadata and APK properties. CI success proves only the checks actually run by that workflow; it does not prove OEM-specific runtime behavior, media playback, payment-app compatibility, Play Protect status, or a production release signature.
 
-The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
+## Release
 
-Release builds enable R8 code shrinking and resource shrinking. Release APKs must be signed before distribution.
+A public APK must be signed using the maintainer's long-term release key. Never commit the keystore or passwords. Configure the protected GitHub Actions signing secrets before creating a version tag. See [RELEASE-READINESS.md](RELEASE-READINESS.md).
 
+## Product direction
 
-## Public release status
-
-See [RELEASE-READINESS.md](RELEASE-READINESS.md) for the supported Android API range, device compatibility expectations, privacy/permission audit points, release-signing requirements, and the checklist required before a stable public release. CI runs Android lint, unit-test tasks, and debug/unsigned-release builds. Signed tag-based publishing is configured in `.github/workflows/release.yml`; it requires the maintainer's protected signing secrets and a pushed version tag. The unsigned CI APK is for validation only, not the signed public install package. The project is distributed under the [MIT License](LICENSE).
-
-## Development roadmap
-
-### v1.2.0 — Awake AMOLED blackout
-
-- Keep the full-screen black overlay visible with minimum window brightness.
-- Add `FLAG_KEEP_SCREEN_ON` so the normal screen timeout does not automatically lock the phone while blackout mode is active.
-- Retain double-tap restoration and the Quick Settings tile.
-- Update in-app guidance and release documentation to distinguish black-screen mode from physical display power-off.
-
-### v1.3.0 — True screen-off playback (research and implementation target)
-
-- Investigate and implement a safe way to turn the physical display off while supported audio playback continues.
-- Preserve the existing AMOLED black-overlay mode as an alternative.
-- Provide a safe and reliable way to wake or restore the display.
-- Validate behavior across Android versions and device manufacturers.
-- Document any required permissions, platform restrictions, and unsupported scenarios.
-
-**Important:** Android does not provide ordinary third-party apps with unrestricted control over powering off the physical display. Background audio behavior is controlled by Android and the media app. Therefore, true display power-off with continued playback is a development target, not a guaranteed capability. The implementation will only be described as supported after real-device testing confirms it. The project will aim to retain its privacy-first approach and avoid adding permissions that are not essential.
+The v1.2 AMOLED black overlay was an awake black-screen mode, not physical display power-off. The v1.3.0 PR replaces that overlay/Device Admin approach with user-enabled Accessibility screen locking and a bounded CPU wake lock. It does **not** implement true physical panel power-off, guaranteed background playback, or unrestricted power management. Future work must preserve these limitations in user-facing claims.

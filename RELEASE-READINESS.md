@@ -1,94 +1,94 @@
-# Public release readiness and compatibility
+# Public release readiness
 
-## Project status
+## Current status
 
-ScreenOffPlay provides an AMOLED blackout overlay over other apps. While the overlay is visible, it requests minimum window brightness and uses `FLAG_KEEP_SCREEN_ON` to prevent the normal screen timeout from automatically turning off the display and locking the phone. It does not switch off the display hardware.
+SofP v1.3.0 is implemented in [Draft PR #3](https://github.com/prosenjit-Adhikary/ScreenOffPlay/pull/3). The implementation requests Android's global Lock Screen action through a user-enabled Accessibility service and acquires a temporary, bounded CPU `PARTIAL_WAKE_LOCK`.
 
-This project is not certified as compatible with every Android device. Device makers customize overlay behavior, Quick Settings, power management, lock-screen behavior, and display timeouts. Compatibility must be reported from real-device testing, not inferred from a successful build.
+- Exact-head Android Build workflow run [#104](https://github.com/prosenjit-Adhikary/ScreenOffPlay/actions/runs/46103789051) passed on commit `953f94dc3e3c779116d1472e14098a3237db8339`.
+- Automated CI is not physical-device verification.
+- Physical-device, UPI/banking-app, Play Protect, and maintainer-key release checks are not yet verified.
+- PR #3 must remain Draft and must not be merged or published until the release gates below are independently completed.
 
-## Current declared Android range
+## Platform and package
 
-- App version: 1.2.0 (version code 3).
-- Minimum Android version: Android 8.0 (API 26), as declared by `minSdk`.
-- Compile SDK: Android 14 (API 34).
-- Target SDK: Android 14 (API 34).
+- App version: 1.3.0; versionCode 4.
+- Minimum installable Android: 8.0 (API 26), from `minSdk`.
+- Screen-lock global action: guarded for Android 9 (API 28)+.
+- Compile SDK / target SDK: 34.
 - Java: 17.
-- Build variants: debug and release.
-- External runtime dependencies: none declared in the app module.
+- App module declares no external runtime dependencies.
 
-The minimum SDK is a build declaration, not proof that every device on that version works correctly.
+The minimum SDK is a package-install declaration, not proof that the app works on every device in that range.
 
-## v1.2.0 implementation and verification status
+## Implementation checklist
 
-- [x] Add `FLAG_KEEP_SCREEN_ON` to the full-screen overlay window flags.
-- [x] Preserve the pure-black overlay and minimum window brightness.
-- [x] Preserve double-tap restoration and the existing Quick Settings toggle.
-- [x] Update in-app instructions, README, and changelog to describe the awake-blackout behavior and its limitations.
-- [x] GitHub Actions Android Build workflow #32 passed on the updated documentation PR head `ef17e0e532ab9b05c75feb7f06223a471a626264`: Android lint, unit tests, debug APK build, unsigned release APK build, artifact uploads, and ephemeral-key release-signing smoke test all succeeded. This validates CI build tasks, not physical-device behavior or the maintainer's long-term release key.
-- [ ] Verify on physical devices that the screen timeout does not lock the phone while the overlay is active.
-- [ ] Verify double-tap restoration after extended use and after opening Quick Settings.
-- [ ] Test media playback with supported media apps; record each app's own background-playback policy separately.
-- [ ] Test manual power-button locking and normal restoration after wake.
-- [ ] Record manufacturer/model, Android version, app version/commit, and results before declaring device compatibility.
-
-The source change and automated CI verification are complete for the recorded PR head. Physical-device behavior remains unverified. Do not mark the release stable until the remaining device-test gates pass.
-
-## Before calling a build a public stable release
-
-- [ ] Build debug and release variants from the exact tagged commit.
-- [ ] Run Android lint and available automated tests; resolve release-blocking findings.
-- [ ] Verify overlay permission flow and Quick Settings tile behavior.
-- [ ] Verify single/double tap behavior, rotation, lock/unlock, process death, and screen-timeout suppression.
-- [ ] Test at least one physical device from each Android/OEM family claimed as supported.
-- [ ] Confirm no crash, ANR, or unexpected permission prompt in tested scenarios.
-- [ ] Sign the APK with the maintainer's long-term release key. Never commit the keystore or passwords.
-- [ ] Verify the APK signature and record its SHA-256 checksum.
-- [ ] Publish release notes, supported-device test results, known limitations, and source tag.
-- [ ] Preserve the same signing key for all future updates distributed under the same application ID.
-
-## Release signing
-
-Public users must receive a signed APK. The maintainer should create and securely back up a long-term Android release keystore, then store its contents and passwords only as protected GitHub Actions secrets. Never generate a different signing key for each release: users generally cannot install an update signed with a different key over the existing installation.
-
-Unsigned APKs are for build validation only and must not be advertised as the public installable release.
-
-## Automated release signing workflow
-
-The repository includes `.github/workflows/release.yml`. Pushing a version tag matching `v*` starts a clean release build, runs lint and unit-test tasks, signs the APK, verifies the signature, computes SHA-256, and publishes a GitHub Release.
-
-Before creating a version tag, the maintainer must configure these four repository Actions secrets under Settings → Secrets and variables → Actions:
-
-- `ANDROID_KEYSTORE_BASE64`: Base64-encoded contents of the long-term release keystore.
-- `ANDROID_STORE_PASSWORD`: keystore password.
-- `ANDROID_KEY_ALIAS`: release key alias.
-- `ANDROID_KEY_PASSWORD`: release key password.
-
-The signing keystore must be generated and backed up securely by the maintainer. Never paste the keystore, passwords, or private key into chat, source control, workflow logs, or issue comments. Do not rotate the key between releases if users are expected to install updates over the existing app.
-
-After configuring and independently checking those secrets, push a version tag such as `v1.2.0`. The tag workflow is deliberately not run against ordinary branch commits. A failed signing or verification step blocks publication.
-
-The current unsigned CI artifact is not a public release. This workflow cannot produce a signed release until the maintainer configures the secrets and pushes a version tag.
+- [x] App and Quick Settings tile labels are SofP.
+- [x] Remove Device Admin receiver and policy.
+- [x] Add Accessibility service using Android's `GLOBAL_ACTION_LOCK_SCREEN`.
+- [x] Do not declare an Accessibility event subscription; platform default is zero events.
+- [x] Set `canRetrieveWindowContent=false`.
+- [x] User opens Accessibility Settings only after tapping the explicit first-run opt-in button.
+- [x] Do not enable special access automatically.
+- [x] Use a maximum two-hour `PARTIAL_WAKE_LOCK`; release on screen-on, service interruption/unbind/destroy, or timeout.
+- [x] Remove overlay mode and `SYSTEM_ALERT_WINDOW`.
+- [x] Add no payment-app blocking, interception, hiding, inspection, automation, or security bypass.
+- [x] Exact-head CI #104 passed for commit `953f94dc3e3c779116d1472e14098a3237db8339`.
+- [ ] Review any later code/documentation commit with its own exact-head CI result before treating that new head as verified.
+- [ ] Physical Android 9+ screen-lock and Accessibility enable/disable tests.
+- [ ] Verify wake-lock release paths on physical devices.
+- [ ] Test supported media apps and record their own playback policy separately.
+- [ ] Test UPI/banking apps with the service enabled and disabled; record exact warnings and device/app versions.
+- [ ] Resolve and record Play Protect's actual verdict. Never instruct users to disable Play Protect or bypass a warning.
 
 ## Permissions and privacy
 
-The manifest currently declares `SYSTEM_ALERT_WINDOW`, which the user grants manually in Android Settings. The Quick Settings service is protected by Android's `BIND_QUICK_SETTINGS_TILE` permission. The current manifest does not declare Internet, storage, audio, notification, accessibility, device-admin, or battery-optimization permissions.
+Manifest declarations at the v1.3.0 PR head:
+- `android.permission.WAKE_LOCK`: the only ordinary permission. It is a normal permission automatically granted by Android at installation and has no runtime dialog.
+- `android.permission.BIND_ACCESSIBILITY_SERVICE`: protects system binding to the Accessibility service; it is not a normal app-requested runtime permission.
+- The Accessibility service configuration omits `android:accessibilityEventTypes` (zero events by default) and sets `android:canRetrieveWindowContent="false"`.
 
-Re-check the manifest and dependency tree for every release. A permission audit is not a substitute for reviewing all runtime behavior.
+The app does not declare Device Admin, overlay, Internet, storage, contacts, SMS, audio-recording, or dangerous runtime permissions in this implementation. Re-check the merged manifest and runtime behavior for every release; this statement is specific to the inspected v1.3.0 PR head.
 
-## Functional limitations
+## Functional limits
 
-- Black pixels can reduce emitted light on OLED/AMOLED panels, but the app does not guarantee a specific battery saving.
-- The display remains awake while the overlay is visible; this is intentional so the normal screen timeout does not automatically lock the phone.
-- The display panel is not physically powered off by this mode.
-- Media playback and background playback policy are controlled by Android and the media app; ScreenOffPlay cannot guarantee continued playback or bypass app restrictions.
-- Pressing the phone's physical power button can still lock the device.
-- Overlay and Quick Settings behavior can vary by Android version and device manufacturer.
-- Users must be able to restore the overlay; test the restore gesture on every supported device.
+- A partial wake lock requests CPU uptime; it does not power the screen panel off.
+- A two-hour timeout is a safety bound, not a promise that CPU execution or media playback will continue for the full period.
+- Android, OEM power management, battery policies, and each media app control background playback. SofP cannot bypass media-app restrictions or guarantee uninterrupted audio.
+- The lock-screen action requires Android 9 (API 28)+. Android 8.x may install the app but the action is disabled.
+- Some payment/banking apps may warn about any enabled Accessibility service, even though SofP subscribes to no events and cannot retrieve window content. SofP cannot control another app's security policy.
+- Quick Settings tile behavior and service lifecycle may vary by Android version and OEM.
 
-## Compatibility reporting template
+## Physical-device release gates
 
-For each tested device, record: manufacturer/model, Android version, security patch level, app version/commit, overlay permission result, tile result, screen-timeout suppression result, restore result, media behavior, crashes/ANRs, and test date. Do not claim a device family is supported based on testing a different model.
+- [ ] Clean install: confirm there is no permission dialog and no special access is enabled automatically.
+- [ ] First run: confirm explanation is shown and Settings opens only after the user's explicit tap.
+- [ ] Enable/disable: confirm the user can manually enable and disable SofP in Android Settings; confirm app status refreshes correctly.
+- [ ] Android 9+: confirm the service binds and the global Lock Screen action succeeds.
+- [ ] Android 8.x: confirm the UI clearly reports that Android 9+ is required and does not attempt the unsupported action.
+- [ ] Quick Settings: test enabled, disabled, disconnected-service, and failed-lock-action paths.
+- [ ] Wake lock: verify release on screen-on, interruption, unbind, destroy, and the two-hour timeout. Confirm no stale receiver or indefinite wake lock remains.
+- [ ] Media: test each target media app separately; record foreground/background behavior without claiming that SofP overrides app policy.
+- [ ] UPI/banking: test representative apps with SofP Accessibility off/on; record exact warnings, app versions, device model, and Android version.
+- [ ] Stability: test rotation, process/service recreation, repeated lock/wake cycles, battery saver, Doze, and OEM power-management settings.
+- [ ] Play Protect: record the actual verdict for the exact APK hash. Do not bypass warnings.
+- [ ] Signing: sign with the maintainer's long-term key, verify signature and SHA-256, and preserve the signing key for future updates.
+- [ ] Publish release notes, tested device matrix, known limitations, and source tag.
 
-## Open-source licensing
+## Release signing
 
-ScreenOffPlay is distributed under the MIT License; see [LICENSE](LICENSE). Reusers must retain the copyright and permission notice as required by the license.
+A public APK must be signed using the maintainer's long-term Android release key. Never commit the keystore, private key, or passwords. The release workflow requires the repository's protected Actions secrets:
+
+- `ANDROID_KEYSTORE_BASE64`
+- `ANDROID_STORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+Verify that the configured secrets correspond to the intended long-term key before publishing. Unsigned CI artifacts and ephemeral signing smoke tests are not public install packages and do not prove that the maintainer's production key is configured.
+
+## Compatibility evidence template
+
+For each physical test, record manufacturer/model, Android version/API, security patch, app version, tested commit, APK SHA-256, test date, test steps, expected result, actual result, logs/crashes, and pass/fail. Never infer support for an entire OEM or Android family from a single different device.
+
+## Licensing
+
+ScreenOffPlay is distributed under the MIT License; see [LICENSE](LICENSE).
