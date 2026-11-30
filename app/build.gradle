@@ -21,8 +21,14 @@ android {
         versionName "1.2.0"
     }
 
-    if (hasReleaseSigning) {
-        signingConfigs {
+    signingConfigs {
+        debugConfig {
+            storeFile file("${rootDir}/debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
+        if (hasReleaseSigning) {
             release {
                 storeFile file(releaseStoreFile)
                 storePassword releaseStorePassword
@@ -33,6 +39,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (file("${rootDir}/debug.keystore").exists()) {
+                signingConfig signingConfigs.debugConfig
+            }
+        }
         release {
             minifyEnabled true
             shrinkResources true
