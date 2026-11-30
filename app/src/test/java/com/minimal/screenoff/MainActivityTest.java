@@ -156,4 +156,29 @@ public class MainActivityTest {
             accController.destroy();
         }
     }
+
+    @Test
+    public void processRecreationPreservesSelectedTileModeAndStatus() {
+        ActivityController<MainActivity> first = Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity firstActivity = first.get();
+
+        Button tileDarkBtn = firstActivity.findViewById(R.id.tile_mode_dark_screen_button);
+        tileDarkBtn.performClick();
+        assertTrue(tileDarkBtn.isSelected());
+
+        android.os.Bundle saved = new android.os.Bundle();
+        first.pause().saveInstanceState(saved).stop().destroy();
+
+        ActivityController<MainActivity> recreated = Robolectric.buildActivity(MainActivity.class)
+                .create(saved)
+                .start()
+                .restoreInstanceState(saved)
+                .resume();
+        MainActivity recreatedActivity = recreated.get();
+
+        assertTrue(recreatedActivity.findViewById(R.id.tile_mode_dark_screen_button).isSelected());
+        assertFalse(recreatedActivity.findViewById(R.id.tile_mode_native_lock_button).isSelected());
+
+        recreated.pause().stop().destroy();
+    }
 }

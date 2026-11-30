@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Application;
 import android.content.Context;
 import android.content.Intent;
 import java.util.ArrayList;
@@ -13,7 +14,9 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowApplication;
 import org.robolectric.shadows.ShadowLooper;
 
 @RunWith(RobolectricTestRunner.class)
@@ -74,5 +77,42 @@ public class WakeLockCoordinatorTest {
         coordinator.release("manual");
         assertEquals(1, reasons.size());
         assertEquals("manual", reasons.get(0));
+    }
+
+    @Test
+    public void repeatedLockUnlockCyclesLeaveZeroLeakedReceivers() {
+        ShadowApplication shadowApp = Shadows.shadowOf((Application) context);
+        int baselineReceivers = countScreenOnReceivers(shadowApp);
+
+        List<String> reasons = new ArrayList<>();
+        WakeLockCoordinator coordinator = new WakeLockCoordinator(context, reasons::add);
+
+        for (int i = 0; i < 5; i++) {
+            assertTrue(coordinator.acquire(60_000L));
+            assertEquals(baselineReceivers + 1, countScreenOnReceivers(shadowApp));
+
+            if (i % 2 == 0) {
+                context.sendBroadcast(new Intent(Intent.ACTION_SCREEN_ON));
+                ShadowLooper.idleMainLooper();
+            } else {
+                coordinator.release("manual");
+            }
+
+            assertFalse(coordinator.isWakeLockActive());
+            assertFalse(coordinator.isScreenOnReceiverRegistered());
+            assertEquals(baselineReceivers, countScreenOnReceivers(shadowApp));
+        }
+        assertEquals(5, reasons.size());
+    }
+
+    private static int countScreenOnReceivers(ShadowApplication shadowApp) {
+        int count = 0;
+        for (ShadowApplication.Wrapper wrapper : shadowApp.getRegisteredReceivers()) {
+            if (wrapper.intentFilter != null
+                    && wrapper.intentFilter.hasAction(Intent.ACTION_SCREEN_ON)) {
+                count++;
+            }
+        }
+        return count;
     }
 }

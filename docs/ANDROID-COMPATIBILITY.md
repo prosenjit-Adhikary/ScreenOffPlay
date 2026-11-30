@@ -5,18 +5,23 @@
 | Property | Value | Notes |
 |---|---|---|
 | `minSdk` | 26 (Android 8.0 Oreo) | Full Mode 1 (Dark Screen) support; Mode 2 displays API 28+ notice |
-| `targetSdk` | 34 (Android 14) | Compliant with API 33/34 `RECEIVER_NOT_EXPORTED` and API 34 `PendingIntent` tile launches |
+| `targetSdk` | 34 (Android 14) | Tested against Android 8.0–14 Robolectric behaviors with forward compatibility guards for Android 15–16 |
 | `compileSdk` | 34 (Android 14) | Built with JDK 17 bytecode compatibility |
 
-## 2. Mode Compatibility by Android Version
+## 2. Mode Compatibility by Android Version (Android 8.0 through Android 16)
 
-| Android Version | Mode 1: Dark Screen | Mode 2: Native Screen Off / Lock | Quick Settings Tile Default |
+| Android Version | Mode 1: Dark Screen (`API 26+`) | Mode 2: Native Screen Off / Lock (`API 28+`) | Quick Settings Tile & Platform Notes |
 |---|---|---|---|
-| Android 8.0–8.1 (API 26–27) | Supported (`FLAG_KEEP_SCREEN_ON`, legacy immersive bars) | Disabled with explicit API 28+ notice | Defaults to Mode 1 (`DarkScreenActivity`) |
-| Android 9 (API 28) | Supported (+ short-edges cutout mode) | Supported (`GLOBAL_ACTION_LOCK_SCREEN`) | Defaults to Mode 2 (`NATIVE_LOCK`) |
-| Android 10–12L (API 29–32) | Supported | Supported (+ tile subtitles on API 29+) | Selectable Mode 1 or Mode 2 |
-| Android 13 (API 33) | Supported | Supported (`RECEIVER_NOT_EXPORTED`) | Selectable Mode 1 or Mode 2 |
-| Android 14+ (API 34+) | Supported (`WindowInsetsController` immersive mode) | Supported (`PendingIntent` tile launch) | Selectable Mode 1 or Mode 2 |
+| **Android 8.0 (API 26)** | Supported (`FLAG_KEEP_SCREEN_ON`, legacy immersive bars, `fullBackupContent="false"`) | Disabled with explicit API 28+ notice & `STATE_UNAVAILABLE` | Tile defaults to Mode 1 (`DarkScreenActivity`); `minSdk 26` supported |
+| **Android 8.1 (API 27)** | Supported (verified via Robolectric `@Config(sdk = {27})`) | Disabled with explicit API 28+ notice | Tile defaults to Mode 1 (`DarkScreenActivity`) |
+| **Android 9 (API 28)** | Supported (+ `LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES`) | Supported (`GLOBAL_ACTION_LOCK_SCREEN`) | Tile defaults to Mode 2 (`NATIVE_LOCK`) |
+| **Android 10 (API 29)** | Supported | Supported (+ Quick Settings tile subtitles via `Tile.setSubtitle`) | Gesture navigation works alongside immersive bars |
+| **Android 11 (API 30)** | Supported (`WindowInsetsController` immersive mode + cutout insets) | Supported | Legacy backup disabled (`fullBackupContent="false"`) |
+| **Android 12 / 12L (API 31–32)** | Supported (`dataExtractionRules` + `fullBackupContent` disabled) | Supported | Restricted foreground-service rules respected (no foreground service used) |
+| **Android 13 (API 33)** | Supported (`OnBackInvokedCallback` predictive back registered/unregistered) | Supported (`RECEIVER_NOT_EXPORTED` `ACTION_SCREEN_ON` receiver) | Sideloaded APKs require "Allow restricted settings" in App Info before toggling Accessibility |
+| **Android 14 (API 34)** | Supported (`singleTask` + brightness save/restore verified via Robolectric `@Config(sdk = {34})`) | Supported (`PendingIntent` `FLAG_IMMUTABLE` tile launch, non-exported receiver) | Matches `compileSdk 34` / `targetSdk 34` |
+| **Android 15 (API 35)** | Forward-compatible (`WindowInsets` + `OnBackInvokedCallback` already handled cleanly; physical hardware `NOT TESTED`) | Forward-compatible (uses explicit user Accessibility opt-in + `PendingIntent` tile API; physical hardware `NOT TESTED`) | Strict edge-to-edge and `PendingIntent` launch guards already respected |
+| **Android 16 (API 36)** | Forward-compatible (standard `Activity` + non-exported manifest; physical hardware `NOT TESTED`) | Forward-compatible (standard `AccessibilityService` APIs; physical hardware `NOT TESTED`) | No deprecated overlay permissions or restricted background starts |
 
 ## 3. Payment & Banking Application Compatibility
 
@@ -26,6 +31,9 @@ Screen Off Play is architected to never conflict with **Google Pay**, **PhonePe*
 - **No Accessibility Window/Event Access**: `canRetrieveWindowContent="false"`, zero `accessibilityEventTypes`, zero `packageNames`, and `onAccessibilityEvent` is an empty no-op.
 - **No Gesture/Click Automation**: `canPerformGestures` is omitted; SofP cannot tap buttons or automate UI inside any app.
 - **No Package Querying or Network Access**: `QUERY_ALL_PACKAGES` and `INTERNET` are not declared.
+- **Immediate Background Yield**: `DarkScreenActivity.onPause()` immediately drops `FLAG_KEEP_SCREEN_ON` and restores prior brightness when switching to any payment app or system dialog.
+
+> Note: Static code/manifest compliance is verified via automated tests; physical-device testing across Google Pay, PhonePe, Paytm, BHIM UPI, and banking apps remains `NOT TESTED` until executed by the owner.
 
 ## 4. Known Platform & OEM Limitations
 

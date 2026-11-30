@@ -24,6 +24,12 @@ public class BlackoutTileServiceTest {
     public static class TestableTileService extends BlackoutTileService {
         int openMainCount = 0;
         int openDarkScreenCount = 0;
+        long nowElapsedMs = 10_000L;
+
+        @Override
+        protected long getElapsedRealtimeMs() {
+            return nowElapsedMs;
+        }
 
         @Override
         protected void openMainActivity() {
@@ -60,6 +66,7 @@ public class BlackoutTileServiceTest {
     @Test
     @Config(sdk = {27})
     public void defaultTileOnApi27UsesDarkScreenModeWithoutError() {
+        tileService.onTileAdded();
         tileService.onStartListening();
         tileService.onClick();
 
@@ -89,6 +96,25 @@ public class BlackoutTileServiceTest {
 
         assertEquals(1, tileService.openDarkScreenCount);
         assertEquals(0, tileService.openMainCount);
+    }
+
+    @Test
+    public void rapidRepeatedTileTapsWithinDebounceWindowExecuteOnlyOnce() {
+        TileModePreferences.setTileMode(context, TileModePreferences.TileMode.DARK_SCREEN);
+
+        tileService.nowElapsedMs = 1_000L;
+        tileService.onClick();
+        assertEquals(1, tileService.openDarkScreenCount);
+
+        // Rapid second tap inside 750ms debounce window is ignored
+        tileService.nowElapsedMs = 1_300L;
+        tileService.onClick();
+        assertEquals(1, tileService.openDarkScreenCount);
+
+        // Tap after 750ms window executes normally
+        tileService.nowElapsedMs = 1_800L;
+        tileService.onClick();
+        assertEquals(2, tileService.openDarkScreenCount);
     }
 
     @Test
@@ -122,13 +148,16 @@ public class BlackoutTileServiceTest {
     }
 
     @Test
-    public void clickingTileWhenConnectedTriggersLockWithoutOpeningActivity() {
+    public void clickingTileWhenConnectedTriggersLockWithoutDuplicateExecution() {
         ServiceController<ScreenOffAccessibilityServiceTest.TestableAccessibilityService> accController =
                 Robolectric.buildService(ScreenOffAccessibilityServiceTest.TestableAccessibilityService.class);
         ScreenOffAccessibilityServiceTest.TestableAccessibilityService accService =
                 accController.create().get();
         try {
             accService.connectForTest();
+            tileService.nowElapsedMs = 5_000L;
+            tileService.onClick();
+            tileService.nowElapsedMs = 5_200L;
             tileService.onClick();
 
             assertEquals(0, tileService.openMainCount);

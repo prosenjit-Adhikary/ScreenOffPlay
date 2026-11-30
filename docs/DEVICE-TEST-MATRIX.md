@@ -1,43 +1,46 @@
 # Physical Device Test Matrix — Screen Off Play (SofP v1.3.0)
 
 > [!IMPORTANT]
-> Physical-device tests cannot run in the cloud build sandbox. All hardware test rows below are intentionally marked `NOT TESTED` until executed by a maintainer or QA tester on real devices.
+> Physical-device tests cannot run in the cloud build sandbox. All hardware test rows below remain `NOT TESTED` until executed by the maintainer or QA engineer on real devices. Never mark any scenario `PASS` without physical execution evidence.
 
-## 1. Required Hardware Verification Scenarios
+## 1. Required 16-Point Physical Verification Checklist
 
-### Mode 1: Dark Screen
-1. **Launch & Visuals**: Tap **Start Dark Screen** -> verify `#000000` fullscreen display, minimum brightness, hidden system bars, and fading exit hint.
-2. **Exit Paths**: Verify immediate exit on double-tap, Back key/gesture, and app switch / power button, with normal brightness restored.
-3. **Android 8.x Compatibility**: Verify Mode 1 launches and exits cleanly on API 26–27.
+| # | Scenario | Verification Criteria | Status |
+|---|---|---|---|
+| 1 | **First installation** | Clean install of v1.3.0 APK (`com.minimal.screenoff`), no Play Protect warnings, correct `Screen Off Play` label and adaptive icon. | `NOT TESTED` |
+| 2 | **Accessibility activation** | Enable **Screen Off Play** in Android Accessibility Settings -> status badge changes from **Setup Required** to **Ready**. | `NOT TESTED` |
+| 3 | **Accessibility deactivation** | Disable **Screen Off Play** in Accessibility Settings -> app recovers cleanly to **Setup Required** and releases any active wake lock. | `NOT TESTED` |
+| 4 | **Dark Screen activation** | Tap **Start Dark Screen** -> pure `#000000` fullscreen display, hidden system bars, screen stays awake, hint fades cleanly. | `NOT TESTED` |
+| 5 | **Dark Screen double-tap exit** | Single tap reveals hint only; distant two taps do not exit; rapid double-tap exits cleanly (and TalkBack single-click exits cleanly). | `NOT TESTED` |
+| 6 | **Dark Screen Back exit** | System Back key or gesture (including Android 13+ predictive back) exits `DarkScreenActivity` cleanly. | `NOT TESTED` |
+| 7 | **Brightness restoration** | Set device/window brightness prior to Mode 1 -> confirm Dark Screen dims to min -> confirm normal brightness and auto-sleep restore on exit, `onPause`, or power-off. | `NOT TESTED` |
+| 8 | **Repeated Dark Screen activation** | Launch Dark Screen repeatedly from `MainActivity` and Quick Settings tile -> verify single instance (`singleTask`) without stacked Activities. | `NOT TESTED` |
+| 9 | **Native Screen Lock** | Tap **Lock Screen Now** or Mode 2 tile on API 28+ -> device locks natively (`GLOBAL_ACTION_LOCK_SCREEN`); verify API 26–27 disables Mode 2 safely. | `NOT TESTED` |
+| 10 | **Quick Settings mode selection** | Toggle default tile mode between Mode 1 and Mode 2 -> kill/reopen app -> confirm selection and tile subtitle update persist. | `NOT TESTED` |
+| 11 | **Quick Settings repeated activation** | Rapidly double-tap **Screen Off** Quick Settings tile -> verify `750 ms` debounce prevents duplicate lock/launch triggers. | `NOT TESTED` |
+| 12 | **Process recreation** | Trigger configuration change / rotation / background kill while in `MainActivity` or `DarkScreenActivity` -> verify tile mode & original brightness survive. | `NOT TESTED` |
+| 13 | **Device reboot** | Reboot device -> unlock -> confirm selected Quick Settings tile default mode persists and Mode 2 reconnects smoothly if Accessibility remains enabled. | `NOT TESTED` |
+| 14 | **Background audio behaviour** | Start background-capable media app -> trigger Mode 1 or Mode 2 -> verify expected audio behavior (and release of wake lock on wake). | `NOT TESTED` |
+| 15 | **UPI and banking application compatibility** | Install and run **Google Pay**, **PhonePe**, **Paytm**, **BHIM UPI**, and banking apps while SofP is installed/enabled -> confirm UPI PIN pads, biometrics, QR scanner, and transactions work with zero blocking or lag. | `NOT TESTED` |
+| 16 | **Battery and wake-lock behaviour** | Inspect `adb shell dumpsys power` during Mode 2 lock and after wake/manual release/2h timeout -> verify `com.minimal.screenoff:ScreenOffPlayWakeLock` (`PARTIAL_WAKE_LOCK`) releases cleanly with zero leaks. | `NOT TESTED` |
 
-### Mode 2: Native Screen Off / Lock
-4. **Explicit Opt-In & Rebind**: Enable Accessibility Service -> verify **Ready** status -> toggle off/on and verify status refresh.
-5. **Quick Settings Tile Routing**: Toggle Quick Settings Tile Default Mode between Mode 1 and Mode 2 -> tap tile -> verify Mode 1 opens `DarkScreenActivity` and Mode 2 locks the screen.
-6. **Wake Lock & Screen-On Release**: Lock via Mode 2 -> wake device -> confirm `com.minimal.screenoff:ScreenOffPlayWakeLock` releases automatically on screen-on and after `onInterrupt` / `onUnbind` / 2h cap.
-7. **API 26–27 Guardrail**: On Android 8.x, verify Mode 2 shows the unsupported banner and disables Mode 2 lock triggers.
+## 2. Target Device Matrix
 
-### Payment & Banking Application Compatibility (Independent Verification)
-8. **Installation & Launch Coexistence**: Install SofP alongside Google Pay, PhonePe, Paytm, BHIM UPI, and banking apps -> confirm zero Play Protect or installation conflicts.
-9. **Active Mode Non-Interference**:
-   - With SofP Accessibility enabled (Mode 2 ready), open **Google Pay**, **PhonePe**, **Paytm**, **BHIM UPI**, and a banking app -> confirm PIN entry, biometric prompts, QR scanning, and touch input work with zero blocking or lag.
-   - Switch from Mode 1 (`DarkScreenActivity`) to a payment app -> confirm no overlay remains over the payment screen.
-
-## 2. Device & Payment App Test Matrix
-
-| Target / Scenario | Android / API | Build | Mode 1 (Dark Screen) | Mode 2 (Native Lock) | Tile Mode Routing | Payment / UPI Apps | Status |
+| Target / OEM | Android / API | Build | Mode 1 (Dark Screen) | Mode 2 (Native Lock) | Tile Mode Routing | Payment / UPI Apps | Overall Status |
 |---|---|---|---|---|---|---|---|
-| Google Pixel (Stock Android) | Android 14 (API 34) | v1.3.0 (4) | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
-| Google Pixel | Android 15 (API 35) | v1.3.0 (4) | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
-| Samsung Galaxy (One UI) | Android 13/14 (API 33–34) | v1.3.0 (4) | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
-| Xiaomi / Poco (HyperOS/MIUI) | Android 13/14 (API 33–34) | v1.3.0 (4) | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
-| Legacy Android 8.x Device | Android 8.0/8.1 (API 26–27) | v1.3.0 (4) | NOT TESTED | Expected Disabled | NOT TESTED | NOT TESTED | NOT TESTED |
+| Google Pixel (Stock Android) | Android 14 (API 34) | v1.3.0 (4) | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` |
+| Google Pixel | Android 15 (API 35) | v1.3.0 (4) | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` |
+| Google Pixel / Emulator | Android 16 (API 36) | v1.3.0 (4) | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` |
+| Samsung Galaxy (One UI) | Android 13–15 (API 33–35) | v1.3.0 (4) | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` |
+| Xiaomi / Poco (HyperOS / MIUI) | Android 13–14 (API 33–34) | v1.3.0 (4) | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` |
+| Legacy Android 8.x Device | Android 8.0 / 8.1 (API 26–27) | v1.3.0 (4) | `NOT TESTED` | Expected Disabled | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` |
 
-### Payment App Independent Checklist
+## 3. Payment App Independent Checklist
 
 | Payment / Banking App | Normal Install | Launch & Touch Input | Biometric / UPI PIN Screen | Background Audio / Lock Coexistence | Status |
 |---|---|---|---|---|---|
-| Google Pay | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
-| PhonePe | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
-| Paytm | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
-| BHIM UPI | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
-| Banking Apps (Device Specific) | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED | NOT TESTED |
+| Google Pay | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` |
+| PhonePe | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` |
+| Paytm | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` |
+| BHIM UPI | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` |
+| Banking Apps (Device Specific) | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` | `NOT TESTED` |

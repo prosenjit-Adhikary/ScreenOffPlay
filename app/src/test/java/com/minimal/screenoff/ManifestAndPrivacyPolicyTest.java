@@ -57,7 +57,7 @@ public class ManifestAndPrivacyPolicyTest {
     }
 
     @Test
-    public void darkScreenActivityIsRegisteredAndNotExported() throws Exception {
+    public void darkScreenActivityIsRegisteredNotExportedAndSingleTask() throws Exception {
         Context context = RuntimeEnvironment.getApplication();
         PackageManager pm = context.getPackageManager();
         PackageInfo info = pm.getPackageInfo(
@@ -74,6 +74,7 @@ public class ManifestAndPrivacyPolicyTest {
         }
         assertNotNull(darkScreen);
         assertFalse(darkScreen.exported);
+        assertEquals(ActivityInfo.LAUNCH_SINGLE_TASK, darkScreen.launchMode);
     }
 
     @Test

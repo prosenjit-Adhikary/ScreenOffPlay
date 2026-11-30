@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.app.PendingIntent;
 import android.content.Intent;
 import android.os.Build;
+import android.os.SystemClock;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 
@@ -12,8 +13,19 @@ import android.service.quicksettings.TileService;
  * Quick Settings tile supporting both operating modes based on {@link TileModePreferences}:
  * - Mode 1 (DARK_SCREEN): opens {@link DarkScreenActivity} without requiring Accessibility or API 28+.
  * - Mode 2 (NATIVE_LOCK): invokes {@link ScreenOffAccessibilityService#requestLock} on API 28+.
+ *
+ * Enforces a {@value #CLICK_DEBOUNCE_MS} ms cooldown against rapid repeated tile activation.
  */
 public class BlackoutTileService extends TileService {
+    public static final long CLICK_DEBOUNCE_MS = 750L;
+
+    private long lastClickElapsedMs = 0L;
+
+    @Override
+    public void onTileAdded() {
+        super.onTileAdded();
+        updateTileState();
+    }
 
     @Override
     public void onStartListening() {
@@ -24,6 +36,12 @@ public class BlackoutTileService extends TileService {
     @Override
     public void onClick() {
         super.onClick();
+
+        long now = getElapsedRealtimeMs();
+        if (lastClickElapsedMs > 0L && (now - lastClickElapsedMs) < CLICK_DEBOUNCE_MS) {
+            return;
+        }
+        lastClickElapsedMs = now;
 
         TileModePreferences.TileMode tileMode = TileModePreferences.getTileMode(this);
         if (tileMode == TileModePreferences.TileMode.DARK_SCREEN) {
@@ -60,6 +78,10 @@ public class BlackoutTileService extends TileService {
         updateTileState();
     }
 
+    protected long getElapsedRealtimeMs() {
+        return SystemClock.elapsedRealtime();
+    }
+
     protected boolean isApiSupported() {
         return CompatibilityHelper.isLockScreenSupported();
     }
@@ -76,7 +98,9 @@ public class BlackoutTileService extends TileService {
     @SuppressWarnings("deprecation")
     private void openActivityFromTile(Class<? extends Activity> targetActivity) {
         Intent intent = new Intent(this, targetActivity);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             PendingIntent pendingIntent = PendingIntent.getActivity(
                     this,
@@ -98,15 +122,15 @@ public class BlackoutTileService extends TileService {
         TileModePreferences.TileMode tileMode = TileModePreferences.getTileMode(this);
         tile.setLabel(getString(R.string.tile_label));
 
+        ScreenOffStateStore.StatusSnapshot snapshot =
+                ScreenOffStateStore.getInstance().snapshot(this, isApiSupported());
+
         if (tileMode == TileModePreferences.TileMode.DARK_SCREEN) {
-            tile.setState(Tile.STATE_INACTIVE);
+            tile.setState(snapshot.darkScreenActive ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
             setTileSubtitle(tile, getString(R.string.tile_subtitle_mode_dark_screen));
             tile.updateTile();
             return;
         }
-
-        ScreenOffStateStore.StatusSnapshot snapshot =
-                ScreenOffStateStore.getInstance().snapshot(this, isApiSupported());
 
         if (!snapshot.apiSupported) {
             tile.setState(Tile.STATE_UNAVAILABLE);

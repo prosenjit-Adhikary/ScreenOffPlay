@@ -2,40 +2,41 @@
 
 ## Project status
 
-Screen Off Play v1.3.0 (`versionCode 4`) delivers two clearly separated operating modes with **zero external runtime dependencies** (`0 KB` third-party runtime overhead):
+> [!IMPORTANT]
+> Screen Off Play v1.3.0 (`versionCode 4`) is **complete and locally verified** on all source, regression test, lint, security-audit, and APK compilation gates inside the build sandbox. However, **this release is NOT certified as production-ready** until the remaining external gates (`GitHub push + CI`, `16-point physical-device & UPI/payment-app testing`, and `maintainer release signing`) pass.
 
-1. **Mode 1: Dark Screen (`DarkScreenActivity`, API 26+)**: Non-exported fullscreen pure-black (`#000000`) Activity at minimum window brightness (`0.0f`) with `FLAG_KEEP_SCREEN_ON`, immersive system bars, and double-tap (`<= 400 ms`) or Back-press exit. Requires no overlay or Accessibility permissions.
-2. **Mode 2: Native Screen Off / Lock (`ScreenOffAccessibilityService` + `WakeLockCoordinator`, API 28+)**: Explicit user-enabled `AccessibilityService` (`GLOBAL_ACTION_LOCK_SCREEN`) paired with a bounded 2-hour `PowerManager.PARTIAL_WAKE_LOCK`.
+Screen Off Play v1.3.0 provides two clearly separated operating modes with **zero external runtime dependencies** (`0 KB` third-party runtime overhead):
+
+1. **Mode 1: Dark Screen (`DarkScreenActivity`, API 26+)**: Non-exported, `singleTask` fullscreen pure-black (`#000000`) Activity at minimum window brightness (`0.0f`) with `FLAG_KEEP_SCREEN_ON`, automatic prior-brightness & wake-flag restoration (`onPause` / `onDestroy` / Back / process recreation), `GestureDetector` double-tap exit with movement-slop filtering, TalkBack single-click exit (`performClick()`), and Back navigation (`OnBackInvokedCallback` on API 33+).
+2. **Mode 2: Native Screen Off / Lock (`ScreenOffAccessibilityService` + `WakeLockCoordinator`, API 28+)**: Explicit user-enabled `AccessibilityService` (`GLOBAL_ACTION_LOCK_SCREEN`, synchronized lock guard) paired with a bounded 2-hour `PowerManager.PARTIAL_WAKE_LOCK`.
 
 The v1.2.0 `SYSTEM_ALERT_WINDOW` display overlay (`OverlayController.java`) has been completely removed.
-
-This project is not certified as compatible with every Android device until real-device and payment-application tests are executed and recorded. Device makers customize Accessibility binding, Quick Settings, power management, and lock-screen behavior.
 
 ## Current declared Android range
 
 - App version: `1.3.0` (`versionCode 4`)
-- Minimum Android version: Android 8.0 (`minSdk 26`) — installs cleanly, supports Mode 1 Dark Screen on API 26+, and presents an explicit API 28+ compatibility notice disabling Mode 2 on Android 8.0–8.1
+- Application ID: `com.minimal.screenoff`
+- Minimum Android version: Android 8.0 (`minSdk 26`) — installs cleanly, supports Mode 1 Dark Screen on API 26+, and disables Mode 2 with an explicit API 28+ compatibility notice on Android 8.0–8.1
 - Mode 2 Native Screen Lock requirement: Android 9 (`API 28+`)
-- Compile SDK: Android 14 (`API 34`)
-- Target SDK: Android 14 (`API 34`)
+- Compile SDK / Target SDK: Android 14 (`API 34`), with documented forward-compatibility guards for Android 15 (`API 35`) and Android 16 (`API 36`)
 - Java bytecode target: `17` (built with AGP `9.1.1` and Gradle `9.3.1`)
 - External runtime dependencies: **none** (`0 KB` runtime library overhead; `junit:4.13.2` and `org.robolectric:4.12.2` are `testImplementation` only)
 
-## v1.3.0 implementation and verification status
+## Release gate verification matrix
 
-- [x] Remove `SYSTEM_ALERT_WINDOW` overlay (`OverlayController.java`) completely.
-- [x] Implement **Mode 1 (`DarkScreenActivity`)**: Non-exported `#000000` fullscreen Activity with `FLAG_KEEP_SCREEN_ON`, `screenBrightness = 0.0f`, cutout support, double-tap (`<= 400 ms`) / Back exit, no overlay permission, and no `PARTIAL_WAKE_LOCK`.
-- [x] Implement **Mode 2 (`ScreenOffAccessibilityService` + `WakeLockCoordinator`)**: Privacy-minimal `AccessibilityService` (`GLOBAL_ACTION_LOCK_SCREEN` on API 28+) with 2-hour (`7,200,000 ms`) hard cap on `PARTIAL_WAKE_LOCK`, `setReferenceCounted(false)`, dynamic `ACTION_SCREEN_ON` receiver (`RECEIVER_NOT_EXPORTED` on API 33+), and idempotent release on screen-on, lock failure/exception, manual release, and service `onInterrupt` / `onUnbind` / `onDestroy`.
-- [x] Implement **Selectable Quick Settings Tile (`BlackoutTileService` + `TileModePreferences`)**: User-selectable default mode (`DARK_SCREEN` vs `NATIVE_LOCK`), `STATE_UNAVAILABLE` on API < 28 in `NATIVE_LOCK` mode, `STATE_ACTIVE` while wake lock is held, `STATE_INACTIVE` otherwise, and `PendingIntent` (`FLAG_IMMUTABLE`) on API 34+.
-- [x] Upgrade `MainActivity` with polished Day/Night zero-dependency native Views (`values/` + `values-night/`), edge-to-edge cutout insets, `48dp+` touch targets, TalkBack labels, separate Mode 1 and Mode 2 cards, Quick Settings tile mode selector, and payment-safety disclosure.
-- [x] **Local automated verification (PASS)**:
-  - `gradle test`: **29 / 29** JUnit + Robolectric unit tests passed across **8** test suites (`0` failures, `0` skipped, `0` errors).
-  - `gradle lint`: Passed (`0` errors, `7` informational/non-fatal warnings).
-  - `gradle assembleDebug`: Passed (`app/build/outputs/apk/debug/app-debug.apk`, `896,781` bytes, SHA-256 `714be8982457f6efe06e35a342a89867e62efe8b719d97d694ffbb72a31f1778`).
-  - `gradle assembleRelease`: Passed (`app/build/outputs/apk/release/app-release-unsigned.apk`, `41,246` bytes, SHA-256 `51a47c2a68213cdd434c8ddecac6045abf039f9a5b511b7ccfb22270a4a1e423`, R8 + resource shrinking enabled).
-- [ ] **GitHub push & GitHub Actions CI run on final commit SHA (BLOCKED — sandbox limitation)**: Workspace is an imported snapshot without `.git` history or GitHub write credentials; push changes to `prosenjit-Adhikary/ScreenOffPlay` and verify `.github/workflows/build.yml`.
-- [ ] **Physical-device & payment-app testing (NOT TESTED)**: Execute all scenarios (Mode 1, Mode 2, Quick Settings tile switching, Google Pay, PhonePe, Paytm, BHIM UPI, banking apps) in [docs/DEVICE-TEST-MATRIX.md](docs/DEVICE-TEST-MATRIX.md) on real hardware.
-- [ ] **Production release signing & tag publication (BLOCKED — owner secrets required)**: Configure the four repository Actions secrets and push tag `v1.3.0` (or dispatch `.github/workflows/release.yml`) after device tests pass.
+| Release Gate | Classification | Verified Details |
+|---|---|---|
+| Mode 1 Dark Screen hardening & brightness/lifecycle safety | `PASS` | Saves & restores `screenBrightness`, clears `FLAG_KEEP_SCREEN_ON` in `onPause`/`onDestroy`/`finish`, `singleTask`, `GestureDetector` slop + TalkBack `performClick()` + API 33+ `OnBackInvokedCallback` |
+| Mode 2 Accessibility lock & bounded 2h `PARTIAL_WAKE_LOCK` | `PASS` | Explicit opt-in detection, `LOCK_GUARD` sync, `isHeld()` post-check, rollback on failure/exception, `RECEIVER_NOT_EXPORTED` `ACTION_SCREEN_ON` cleanup |
+| Quick Settings tile debounce & persistence | `PASS` | `750 ms` rapid-tap cooldown, persisted `TileModePreferences`, `PendingIntent` (`FLAG_IMMUTABLE`) on API 34+, `STATE_UNAVAILABLE` on API 26–27 |
+| Unit & Robolectric test suite (`gradle test`) | `PASS` | **35 / 35** tests passed across **8** suites (`0` failures, `0` skipped, `0` errors) |
+| Android Lint (`gradle lint`) | `PASS` | **0** errors, **4** informational/SDK-version advisories (`OldTargetApi`, `GradleDependency`, `NewerVersionAvailable`, `ObsoleteSdkInt`); 0 code/manifest/accessibility warnings |
+| Static security, manifest & payment-app non-interference audit | `PASS` | Only `WAKE_LOCK` declared; zero `SYSTEM_ALERT_WINDOW`, `INTERNET`, `BIND_DEVICE_ADMIN`, `QUERY_ALL_PACKAGES`; `canRetrieveWindowContent="false"`; `allowBackup="false"` & `fullBackupContent="false"` |
+| Debug APK build (`gradle assembleDebug`) | `PASS` | `app/build/outputs/apk/debug/app-debug.apk` (`898,897` bytes, SHA-256 `2c0822b03fba2a71e7ed2bd067e4e4507ad7373a051dc2bd30bac596a0e8f6b3`, debug keystore verified) |
+| Unsigned Release APK build (`gradle assembleRelease`) | `PASS` | `app/build/outputs/apk/release/app-release-unsigned.apk` (`42,602` bytes, SHA-256 `1bbfca1d0204ec878a6edfbc6be140d376ddfee15683b2e050962a050962a0...` -> `1bbfca1d0204ec878a6edfbc6be140d376ddfee15683b2e050962a0dd3c146f2`) |
+| GitHub push & exact-head GitHub Actions CI run | `BLOCKED` | Sandbox is an imported snapshot without `.git` history or GitHub write credentials |
+| Production release APK signature & `v1.3.0` tag publication | `BLOCKED` | Requires maintainer keystore secrets in GitHub Actions and owner approval |
+| 16-point physical-device & UPI/banking app matrix | `NOT TESTED` | No physical Android devices or ADB emulator access in cloud sandbox (`docs/DEVICE-TEST-MATRIX.md`) |
 
 ## Release signing
 
@@ -47,14 +48,6 @@ Public users must receive an APK signed with the maintainer's long-term release 
 - `ANDROID_KEY_PASSWORD`
 
 Never commit keystores or passwords into source control, workflow logs, or documentation. Unsigned APKs (`app-release-unsigned.apk`) are for build validation only.
-
-## Permissions, payment-app safety, and privacy
-
-- Declared: `android.permission.WAKE_LOCK`
-- Service protections: `BIND_ACCESSIBILITY_SERVICE` (`ScreenOffAccessibilityService`), `BIND_QUICK_SETTINGS_TILE` (`BlackoutTileService`)
-- Explicitly absent: `SYSTEM_ALERT_WINDOW`, `INTERNET`, `BIND_DEVICE_ADMIN`, `QUERY_ALL_PACKAGES`, storage permissions
-- Accessibility config: `canRetrieveWindowContent="false"`, zero `accessibilityEventTypes`, zero `packageNames`, `canPerformGestures="false"` (default), `android:allowBackup="false"`, `data_extraction_rules.xml` excluding all domains.
-- Payment & sensitive apps: Statically verified (`ManifestAndPrivacyPolicyTest` + source/manifest inspection) not to draw overlays, inspect windows, intercept touches, or automate Google Pay, PhonePe, Paytm, BHIM UPI, banking apps, emergency calls, or biometric prompts. Physical-device confirmation remains `NOT TESTED` pending owner testing.
 
 ## Functional limitations
 

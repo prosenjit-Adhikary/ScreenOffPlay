@@ -13,6 +13,7 @@ import android.view.accessibility.AccessibilityEvent;
  * while coordinating a bounded partial CPU wake lock.
  */
 public class ScreenOffAccessibilityService extends AccessibilityService {
+    private static final Object LOCK_GUARD = new Object();
     private static volatile ScreenOffAccessibilityService activeInstance;
     private WakeLockCoordinator wakeLockCoordinator;
 
@@ -25,9 +26,12 @@ public class ScreenOffAccessibilityService extends AccessibilityService {
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
-        ensureCoordinator();
+        WakeLockCoordinator coordinator = ensureCoordinator();
         activeInstance = this;
         ScreenOffStateStore.getInstance().setServiceConnected(true);
+        if (!coordinator.isWakeLockActive()) {
+            ScreenOffStateStore.getInstance().setWakeLockState(false, 0L);
+        }
         requestTileRefresh(this);
     }
 
@@ -69,27 +73,29 @@ public class ScreenOffAccessibilityService extends AccessibilityService {
     }
 
     public static boolean requestLock(Context context) {
-        if (!isApiSupported()) {
-            ScreenOffStateStore.getInstance().recordEvent(
-                    ScreenOffStateStore.EventCode.API_UNSUPPORTED, true);
-            requestTileRefresh(context);
-            return false;
-        }
+        synchronized (LOCK_GUARD) {
+            if (!isApiSupported()) {
+                ScreenOffStateStore.getInstance().recordEvent(
+                        ScreenOffStateStore.EventCode.API_UNSUPPORTED, true);
+                requestTileRefresh(context);
+                return false;
+            }
 
-        ScreenOffAccessibilityService service = activeInstance;
-        if (service == null) {
-            boolean enabledInSettings = CompatibilityHelper.isAccessibilityServiceEnabled(context);
-            ScreenOffStateStore.getInstance().recordEvent(
-                    enabledInSettings
-                            ? ScreenOffStateStore.EventCode.SERVICE_DISCONNECTED
-                            : ScreenOffStateStore.EventCode.SERVICE_DISABLED,
-                    true
-            );
-            requestTileRefresh(context);
-            return false;
-        }
+            ScreenOffAccessibilityService service = activeInstance;
+            if (service == null) {
+                boolean enabledInSettings = CompatibilityHelper.isAccessibilityServiceEnabled(context);
+                ScreenOffStateStore.getInstance().recordEvent(
+                        enabledInSettings
+                                ? ScreenOffStateStore.EventCode.SERVICE_DISCONNECTED
+                                : ScreenOffStateStore.EventCode.SERVICE_DISABLED,
+                        true
+                );
+                requestTileRefresh(context);
+                return false;
+            }
 
-        return service.lockScreenAndKeepCpuAwake();
+            return service.lockScreenAndKeepCpuAwake();
+        }
     }
 
     public static void releaseWakeLock(Context context, String reason) {

@@ -40,11 +40,16 @@ public class TileModePreferencesTest {
     }
 
     @Test
-    public void setTileModePersistsSelection() {
+    public void setTileModePersistsToSharedPreferencesForRestartAndReboot() {
         assertEquals(TileModePreferences.TileMode.NATIVE_LOCK,
                 TileModePreferences.getTileMode(context));
 
         TileModePreferences.setTileMode(context, TileModePreferences.TileMode.DARK_SCREEN);
+        assertEquals(
+                TileModePreferences.TileMode.DARK_SCREEN.name(),
+                context.getSharedPreferences("screenoff_prefs", Context.MODE_PRIVATE)
+                        .getString("qs_tile_mode", null)
+        );
         assertEquals(TileModePreferences.TileMode.DARK_SCREEN,
                 TileModePreferences.getTileMode(context));
 

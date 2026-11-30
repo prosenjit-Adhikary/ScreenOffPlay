@@ -217,8 +217,11 @@ public class MainActivity extends Activity implements ScreenOffStateStore.Listen
 
         startDarkScreenButton = createPrimaryButton(getString(R.string.action_start_dark_screen));
         startDarkScreenButton.setId(R.id.start_dark_screen_button);
-        startDarkScreenButton.setOnClickListener(v ->
-                startActivity(new Intent(this, DarkScreenActivity.class)));
+        startDarkScreenButton.setOnClickListener(v -> {
+            Intent darkIntent = new Intent(this, DarkScreenActivity.class);
+            darkIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(darkIntent);
+        });
         mode1Card.addView(startDarkScreenButton, fullWidthButtonParams(0));
         addCardWithMargin(contentColumn, mode1Card);
 

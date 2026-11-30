@@ -9,7 +9,7 @@ import java.util.concurrent.CopyOnWriteArraySet;
 
 /**
  * Thread-safe observable in-memory state store synchronizing the Activity,
- * AccessibilityService, WakeLockCoordinator, and Quick Settings Tile.
+ * DarkScreenActivity, AccessibilityService, WakeLockCoordinator, and Quick Settings Tile.
  */
 public final class ScreenOffStateStore {
     public enum EventCode {
@@ -33,6 +33,7 @@ public final class ScreenOffStateStore {
         public final long wakeLockExpiresAtElapsedMs;
         public final EventCode lastEvent;
         public final boolean lastEventIsError;
+        public final boolean darkScreenActive;
 
         public StatusSnapshot(
                 boolean apiSupported,
@@ -43,6 +44,20 @@ public final class ScreenOffStateStore {
                 EventCode lastEvent,
                 boolean lastEventIsError
         ) {
+            this(apiSupported, serviceEnabledInSettings, serviceConnected,
+                    wakeLockActive, wakeLockExpiresAtElapsedMs, lastEvent, lastEventIsError, false);
+        }
+
+        public StatusSnapshot(
+                boolean apiSupported,
+                boolean serviceEnabledInSettings,
+                boolean serviceConnected,
+                boolean wakeLockActive,
+                long wakeLockExpiresAtElapsedMs,
+                EventCode lastEvent,
+                boolean lastEventIsError,
+                boolean darkScreenActive
+        ) {
             this.apiSupported = apiSupported;
             this.serviceEnabledInSettings = serviceEnabledInSettings;
             this.serviceConnected = serviceConnected;
@@ -50,6 +65,7 @@ public final class ScreenOffStateStore {
             this.wakeLockExpiresAtElapsedMs = wakeLockExpiresAtElapsedMs;
             this.lastEvent = lastEvent;
             this.lastEventIsError = lastEventIsError;
+            this.darkScreenActive = darkScreenActive;
         }
 
         public int getRemainingMinutes() {
@@ -77,6 +93,7 @@ public final class ScreenOffStateStore {
     private volatile long wakeLockExpiresAtElapsedMs = 0L;
     private volatile EventCode lastEvent = EventCode.NONE;
     private volatile boolean lastEventIsError = false;
+    private volatile boolean darkScreenActive = false;
 
     private ScreenOffStateStore() {}
 
@@ -111,6 +128,13 @@ public final class ScreenOffStateStore {
         notifyListeners();
     }
 
+    public synchronized void setDarkScreenActive(boolean active) {
+        if (this.darkScreenActive != active) {
+            this.darkScreenActive = active;
+            notifyListeners();
+        }
+    }
+
     public synchronized void recordEvent(EventCode eventCode, boolean isError) {
         this.lastEvent = eventCode != null ? eventCode : EventCode.NONE;
         this.lastEventIsError = isError;
@@ -129,6 +153,7 @@ public final class ScreenOffStateStore {
         this.wakeLockExpiresAtElapsedMs = 0L;
         this.lastEvent = EventCode.NONE;
         this.lastEventIsError = false;
+        this.darkScreenActive = false;
     }
 
     public StatusSnapshot snapshot(Context context) {
@@ -144,7 +169,8 @@ public final class ScreenOffStateStore {
                 wakeLockActive,
                 wakeLockExpiresAtElapsedMs,
                 lastEvent,
-                lastEventIsError
+                lastEventIsError,
+                darkScreenActive
         );
     }
 

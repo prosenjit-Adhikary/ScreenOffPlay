@@ -57,6 +57,10 @@ public final class WakeLockCoordinator {
         try {
             registerScreenOnReceiverIfNeeded();
             wakeLock.acquire(timeoutMs);
+            if (!wakeLock.isHeld()) {
+                releaseInternal("acquire_not_held", false);
+                return false;
+            }
             expiresAtElapsedMs = SystemClock.elapsedRealtime() + timeoutMs;
             ScreenOffStateStore.getInstance().setWakeLockState(true, expiresAtElapsedMs);
             return true;
